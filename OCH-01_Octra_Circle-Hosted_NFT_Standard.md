@@ -1,4 +1,4 @@
-# OCH-01: octra circle-hosted nft standard (v1)
+# OCH-01: octra circle-hosted nft standard (v1.1)
 
 euint labs. GDSC methods are canonical.
 
@@ -9,6 +9,17 @@ an octra circle-hosted nft (OCH) is a self-contained on-chain program that lives
 - self-contained: one html file, zero network, no external or sibling files.
 - live: animates / evolves / reacts / keeps chain time.
 - verifiable: seed, circles, and provenance are all on-chain.
+
+## programs
+
+mainnet now deploys new code as AML 2.0 `program`s (`program_deploy`). classic `contract`s such as GDSC and Pegasa keep working and stay conformant. for a collection deployed as a program:
+
+- the node publishes the source and its FV report with every program deploy.
+- views are readable across programs. a program reads another collection's `view fn` through a linked call: compile with `octra_compileAml` and `calls: [{ address, method, inputs, output }]`. the result comes back as a string. the cross-contract mirrors below are only needed by classic contracts.
+- arguments are typed. `contract_call` on a program refuses a numeric string where a `u64` is declared, and refuses the zero address `oct1111…` as an address argument, with `invalid program parameter at index N`. send integers as json numbers and real addresses.
+- an address the program never wrote is not the zero address. `get_approved` returns the zero address when nothing is approved. inside the program, test addresses with `is_address`.
+- a program's native owner, shown as `owner` in `octra_programInfo`, can replace its code with `program_upgrade`. state is kept. native ownership moves with `program_owner` offer then accept, and ends with renounce. it is separate from `get_owner`, which runs the admin methods below.
+- a linked call is pinned to the target's `code_hash` from `octra_programInfo`. after an upgrade, programs linked to the old code fail until they are relinked. a collection announces its upgrades. integrators watch `code_hash`.
 
 ## terminology
 
@@ -61,13 +72,16 @@ view fn is_provenance_locked(): u64
 mint / economics:
 ```
 payable fn mint(): u64
+payable fn mint_many(count: u64): u64
 view fn get_mint_price(): u128
 view fn is_mint_price_locked(): u64
 view fn minted_by_wallet(addr: address): u64
 view fn mint_epoch_of_token(token_id: u64): int
 view fn get_proceeds(): u128
 ```
-`get_mint_price` is raw units and must be read live, never hardcoded client-side.
+`get_mint_price` is raw units and must be read live, never hardcoded client-side. `mint_many` is optional.
+
+proceeds either stay in the contract until `sweep_proceeds`, or go to the payout address inside the mint with `transfer()`. with direct payout `get_proceeds` returns 0 and `sweep_proceeds` reverts.
 
 royalty:
 ```
@@ -91,7 +105,7 @@ fn sweep_proceeds(amount: u128, to: address): bool
 fn transfer_ownership(new_owner: address): bool
 ```
 
-cross-contract read mirrors. a cross-contract `call()` into a `view fn` returns 0 on octra, so any value another contract may need is mirrored as a plain `fn`:
+cross-contract read mirrors, classic contracts only. a classic `call()` into a `view fn` returns 0, so a classic contract mirrors any value another contract may need as a plain `fn`. programs read views directly (see programs) and leave these out:
 ```
 fn owner_of_call(token_id: u64): address
 fn balance_of_call(addr: address): u128
@@ -153,7 +167,7 @@ token, `/<id>.json`:
 
 ## provenance
 
-`get_provenance()` is a `sha256` over the concatenated renderer plus all token/collection/traits files. `set_provenance` then `lock_provenance` before the first mint. anyone recomputes from the circles and confirms immutability and the on-chain match. `contract_source` / `contract_verify` may expose the aml source.
+`get_provenance()` is a `sha256` over the concatenated renderer plus all token/collection/traits files. `set_provenance` then `lock_provenance` before the first mint. anyone recomputes from the circles and confirms immutability and the on-chain match. classic contracts may expose the aml source with `contract_source` / `contract_verify`. programs always publish it.
 
 ## adopter integration
 
@@ -164,7 +178,7 @@ one integration serves every OCH-01 collection:
 
 ## conformance
 
-- implements the full contract interface above with the exact signatures.
+- implements the full contract interface above with the exact signatures. programs leave out the cross-contract mirrors.
 - `seed_of` derived as `digest_sha256(SALT:id)`.
 - renderer single-file, deterministic, network-free.
 - circles and metadata as specified.

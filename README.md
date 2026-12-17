@@ -21,4 +21,4 @@ rpc defaults to `https://octra.network/rpc`. it reads every §2 getter, pulls th
 - Pegasa (PEGA): `octHWfjg87B9Li57tgHc3d1ZKWYHY1ijwyFdvDNDTnSsY6o`, salt `Pegasa:v1`.
 
 ## status
-v1. GDSC methods are canonical.
+v1.1. adds programs on the upgraded mainnet: typed arguments, view reads through linked calls, native upgrades. GDSC methods are canonical.
