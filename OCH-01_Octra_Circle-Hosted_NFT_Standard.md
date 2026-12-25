@@ -126,10 +126,10 @@ one self-contained html file that must:
 
 ## metadata
 
-token, `/<id>.json`:
+token, `/<id>.json`. `name` is a display name; a number in it is the 1-based position (Geodesics I: `Geodesic #1` for id 0):
 ```json
 {
-  "name": "<Collection> No. <id+1>",
+  "name": "<display name>",
   "description": "<collection description>",
   "image":         "oct://<renderer>/index.html?seed=<seed>&i=<id>",
   "animation_url": "oct://<renderer>/index.html?seed=<seed>&i=<id>",
@@ -175,6 +175,39 @@ one integration serves every OCH-01 collection:
 the checker also reports optional methods and provenance. they never fail a run.
 
 run the checker: `node conformance.mjs <contract> [rpc]`.
+
+## example: Geodesics I, token 0
+
+read from mainnet. `contract_call` returns each value as `{"result": "<value>"}`, integers as strings.
+
+```
+contract_call("octH9hzVMGgvCieiERVZGMfXvTa1FHGneESb28212yPPu6J", "seed_of", [0], null)
+  -> "e205045f240eb1461d55e823fdcac4c50ca6f7abd8aae02f1d6be2729341504e"
+contract_call(..., "token_uri", [0], null)
+  -> "oct://octFLebJntEbUM49DHxLvu8yXN2sys5fAoFy1hez3zPiaYD/0.json"
+contract_call(..., "get_renderer_circle", [], null)
+  -> "octJCnaosyWNgEMmK8KaRWZXGcMMa5qKYKi3MSgc7vsAo5r"
+contract_call(..., "get_total_supply", [], null)
+  -> "144"
+contract_call(..., "owner_of", [0], null)
+  -> "oct…"
+```
+
+seed check: `sha256("Geodesics:v1:0")` = `e205045f…504e` = `seed_of(0)`.
+
+`octra_circleAsset("octFLebJntEbUM49DHxLvu8yXN2sys5fAoFy1hez3zPiaYD", "/0.json")`, abridged:
+```json
+{
+  "name": "Geodesic #1",
+  "image": "oct://octJCnaosyWNgEMmK8KaRWZXGcMMa5qKYKi3MSgc7vsAo5r/index.html?seed=e205045f240eb1461d55e823fdcac4c50ca6f7abd8aae02f1d6be2729341504e",
+  "animation_url": "oct://octJCnaosyWNgEMmK8KaRWZXGcMMa5qKYKi3MSgc7vsAo5r/index.html?seed=e205045f240eb1461d55e823fdcac4c50ca6f7abd8aae02f1d6be2729341504e",
+  "attributes": [
+    { "trait_type": "Form", "value": "Crystal" },
+    { "trait_type": "Gamut", "value": "Lichen" },
+    { "trait_type": "Finish", "value": "Frosted" }
+  ]
+}
+```
 
 ## reference collections
 
